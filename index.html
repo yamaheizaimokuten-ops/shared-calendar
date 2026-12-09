@@ -1,0 +1,1124 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="theme-color" content="#f5f6f7">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f5f6f7;
+      color: #222;
+      font-family: system-ui, -apple-system, "Noto Sans JP", sans-serif;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 76px 1fr 76px;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 8px;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+    }
+
+    header button {
+      width: 76px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      background: #fff;
+      padding: 7px 3px;
+      font-size: 12px;
+    }
+
+    header button:last-child { justify-self: end; }
+
+    #month {
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    #year {
+      font-size: 12px;
+      font-weight: normal;
+      color: #777;
+      margin-left: 5px;
+    }
+
+    #status {
+      font-size: 11px;
+      color: #777;
+      text-align: center;
+      padding: 5px;
+      min-height: 22px;
+    }
+
+    main { padding: 0 4px 24px; }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    col.date { width: 6%; }
+    col.weekday { width: 4%; }
+    col.free { width: 10%; }
+    col.period { width: 22%; }
+    col.memo { width: 14%; }
+
+    th, td {
+      border: 1px solid #d5d9dd;
+      padding: 3px 1px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    thead th {
+      position: sticky;
+      top: 56px;
+      z-index: 3;
+      background: #e9eef3;
+      font-size: 11px;
+      height: 29px;
+    }
+
+    tbody td { height: 38px; font-size: 11px; }
+
+    .day {
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .sun { color: #d33; }
+    .sat { color: #2673c9; }
+
+    /* 日付マスの長押し・スライド操作 */
+    .date-cell {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+      transition: background-color .08s;
+    }
+
+    .date-cell.marked {
+      background: #f8dada;
+    }
+
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      height: 29px;
+      border: 1px solid #d9dde1;
+      border-radius: 3px;
+      padding: 1px;
+      text-align: center;
+      font-size: 12px;
+      background: #fff;
+      color: #222;
+      outline: none;
+    }
+
+    input:focus {
+      border: 1.5px solid #3478d4;
+      background: #f2f7ff;
+    }
+
+    input.num { font-variant-numeric: tabular-nums; }
+    input.memo, input.free { font-size: 11px; }
+
+    .saved { color: #25834b !important; }
+
+    #choiceMenu {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%,-50%);
+      width: min(260px, 82vw);
+      padding: 14px;
+      background: #fff;
+      border: 1px solid #cbd2d9;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.22);
+    }
+
+    #choiceMenu.show { display: block; }
+
+    .choice-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .choice-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    #choiceMenu button {
+      border: 1px solid #cbd2d9;
+      border-radius: 8px;
+      background: #f7f9fb;
+      padding: 13px 8px;
+      font-size: 16px;
+    }
+
+    #choiceMenu .cancel {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      padding: 8px;
+      font-size: 13px;
+      background: #fff;
+    }
+
+    #shade {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 19;
+      background: rgba(0,0,0,.18);
+    }
+
+    #shade.show { display: block; }
+
+    /* 月別備考 */
+    #monthlyNotes {
+      margin: 18px 4px 30px;
+      background: #fff;
+      padding: 12px 10px 16px;
+    }
+
+    .notes-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .note-line {
+      display: block;
+      width: 100%;
+      height: 34px;
+      border: none;
+      border-bottom: 1px solid #999;
+      border-radius: 0;
+      background: transparent;
+      text-align: left;
+      font-size: 14px;
+      padding: 3px 2px;
+      outline: none;
+    }
+
+    .note-line:focus {
+      border-bottom: 1.5px solid #3478d4;
+      background: #f8fbff;
+    }
+
+    @media (min-width: 600px) {
+      main { max-width: 900px; margin: 0 auto; }
+      tbody td { height: 42px; }
+      input { height: 32px; font-size: 14px; }
+      thead th { font-size: 13px; }
+    }
+
+    /* 専用ID認証 */
+    #authScreen {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px; background: #f5f6f7;
+    }
+    #authCard {
+      width: min(360px, 100%); padding: 24px 20px;
+      background: #fff; border: 1px solid #ddd; border-radius: 14px;
+      box-shadow: 0 5px 24px rgba(0,0,0,.08); text-align: center;
+    }
+    #authCard h2 { margin: 0 0 10px; font-size: 20px; }
+    #authCard p { margin: 0 0 18px; color: #666; font-size: 13px; }
+    #accessId { height: 44px; font-size: 17px; letter-spacing: 1px; }
+    #authButton { width: 100%; height: 44px; margin-top: 12px; border: 0;
+      border-radius: 8px; background: #3478d4; color: #fff; font-size: 16px; }
+    #authMessage { min-height: 20px; margin-top: 12px; color: #c33; font-size: 13px; }
+    #appRoot { display: none; }
+  </style>
+</head>
+
+<body>
+
+<div id="authScreen">
+  <div id="authCard">
+    <h2>共有カレンダー</h2>
+    <p>グループIDを入力してください。</p>
+    <input id="accessId" type="text" autocomplete="off" placeholder="グループID">
+    <button id="authButton" type="button">開く</button>
+    <div id="authMessage"></div>
+  </div>
+</div>
+
+<div id="appRoot">
+<header>
+  <button id="prev">‹ 前月</button>
+
+  <div style="text-align:center">
+    <span id="month">----</span>
+    <span id="year"></span>
+  </div>
+
+  <button id="next">翌月 ›</button>
+</header>
+
+<div id="status">読み込み中…</div>
+
+<div id="shade"></div>
+
+<div id="choiceMenu" role="dialog" aria-modal="true">
+  <div class="choice-title">入力方法を選択</div>
+
+  <div class="choice-buttons">
+    <button type="button" id="chooseCircle">○</button>
+    <button type="button" id="chooseNumber">入力</button>
+  </div>
+
+  <button type="button" class="cancel" id="cancelChoice">
+    キャンセル
+  </button>
+</div>
+
+<main>
+  <table>
+    <colgroup>
+      <col class="date">
+      <col class="weekday">
+      <col class="free">
+      <col class="period">
+      <col class="period">
+      <col class="period">
+      <col class="memo">
+    </colgroup>
+
+    <thead>
+      <tr>
+        <th>日付</th>
+        <th>曜</th>
+        <th>自由</th>
+        <th>朝</th>
+        <th>昼</th>
+        <th>夜</th>
+        <th>備考</th>
+      </tr>
+    </thead>
+
+    <tbody id="rows"></tbody>
+  </table>
+
+  <!-- 月別備考 -->
+  <div id="monthlyNotes">
+    <div class="notes-title">備考・連絡事項</div>
+
+    <input class="note-line" data-note="0" type="text">
+    <input class="note-line" data-note="1" type="text">
+    <input class="note-line" data-note="2" type="text">
+  </div>
+
+</main>
+
+</div>
+
+<script>
+  // ----------------------------------
+  // GitHub Pages から GAS API を呼び出す（JSONP）
+  // ----------------------------------
+  const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwmJf8dXvesBbWTRlhgP33HbjblW0fIjc7O7mJf8-P2vSpHx1htiadwrLNoJ_M5XpNB1Q/exec';
+  const AUTH_STORAGE_KEY = 'sharedCalendarAuthToken_v1';
+  let authToken = '';
+  let jsonpCounter = 0;
+
+  function callApi(method, args, onSuccess, onFailure) {
+    const callbackName = '__calendarJsonp_' + Date.now() + '_' + (++jsonpCounter);
+    const script = document.createElement('script');
+    let finished = false;
+    const cleanup = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      script.remove();
+      try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+    };
+    const fail = err => {
+      cleanup();
+      if (onFailure) onFailure(err instanceof Error ? err : new Error(String(err)));
+    };
+    const timer = setTimeout(() => fail(new Error('通信がタイムアウトしました。通信環境を確認してください。')), 20000);
+
+    window[callbackName] = result => {
+      cleanup();
+      if (result && result.__error) {
+        if (onFailure) onFailure(new Error(result.__error));
+      } else if (onSuccess) {
+        onSuccess(result);
+      }
+    };
+
+    try {
+      const json = JSON.stringify(args || []);
+      const payload = btoa(unescape(encodeURIComponent(json)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/g, '');
+      script.onerror = () => fail(new Error('GASとの通信に失敗しました。公開設定とURLを確認してください。'));
+      script.src = GAS_API_URL + '?api=1&method=' + encodeURIComponent(method) +
+        '&callback=' + encodeURIComponent(callbackName) +
+        '&payload=' + encodeURIComponent(payload) + '&_=' + Date.now();
+      document.head.appendChild(script);
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  function callServer(method, args, onSuccess, onFailure) {
+    callApi(method, [authToken, ...(args || [])], onSuccess, onFailure);
+  }
+
+  function showCalendar() {
+    document.getElementById('authScreen').style.display = 'none';
+    document.getElementById('appRoot').style.display = 'block';
+    loadMonth();
+  }
+
+  function authenticateWithId() {
+    const input = document.getElementById('accessId');
+    const button = document.getElementById('authButton');
+    const message = document.getElementById('authMessage');
+    const id = input.value.trim();
+    if (!id) { message.textContent = 'グループIDを入力してください。'; return; }
+    button.disabled = true;
+    button.textContent = '確認中…';
+    message.textContent = '';
+    const label = (navigator.userAgent.includes('Mobile') ? 'スマホ' : 'PC') + '端末';
+    callApi('authenticate', [id, label], result => {
+      button.disabled = false;
+      button.textContent = '開く';
+      if (result && result.ok && result.token) {
+        authToken = result.token;
+        localStorage.setItem(AUTH_STORAGE_KEY, authToken);
+        showCalendar();
+      } else {
+        message.textContent = (result && result.message) || '認証できませんでした。';
+      }
+    }, err => {
+      button.disabled = false;
+      button.textContent = '開く';
+      message.textContent = '認証エラー：' + (err.message || err);
+    });
+  }
+
+  document.getElementById('authButton').addEventListener('click', authenticateWithId);
+  document.getElementById('accessId').addEventListener('keydown', e => {
+    if (e.key === 'Enter') authenticateWithId();
+  });
+
+  (function checkSavedLogin() {
+    const saved = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!saved) return;
+    callApi('validateSession', [saved], ok => {
+      if (ok) { authToken = saved; showCalendar(); }
+      else { localStorage.removeItem(AUTH_STORAGE_KEY); }
+    }, () => { /* 一時的な通信失敗では保存情報を消さない */ });
+  })();
+
+  // ホーム画面追加用：オフライン画面を保持（データ通信はオンライン必須）
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  let shown = new Date();
+  let currentMonth = '';
+  let pollTimer = null;
+  let saving = new Set();
+  let activeRightCell = null;
+
+  const fields = [
+    'free',
+    'morningNum',
+    'morningFree',
+    'noonNum',
+    'noonFree',
+    'nightNum',
+    'nightFree',
+    'memo'
+  ];
+
+  const labels = {
+    free: '自由入力',
+    morningNum: '朝の数値',
+    morningFree: '朝の自由入力',
+    noonNum: '昼の数値',
+    noonFree: '昼の自由入力',
+    nightNum: '夜の数値',
+    nightFree: '夜の自由入力',
+    memo: '備考'
+  };
+
+  // カレンダー入力の保存待ち
+  let debounce = {};
+  let pendingSaves = {};
+
+  // 月別備考の保存管理
+  let noteDebounce = null;
+  let notePending = false;
+  let noteSaving = false;
+  let noteRequestId = 0;
+
+  // 赤色マーキング管理
+  let markedDays = new Set();
+  let markTimer = null;
+  let marking = false;
+  let markStart = null;
+  let markTarget = false;
+  let suppressClick = false;
+
+  function ym(d) {
+    return d.getFullYear() + '-' +
+      String(d.getMonth()+1).padStart(2,'0');
+  }
+
+  function daysInMonth(d) {
+    return new Date(
+      d.getFullYear(),
+      d.getMonth()+1,
+      0
+    ).getDate();
+  }
+
+  function setStatus(t, good=false) {
+    const el = document.getElementById('status');
+    el.textContent = t;
+    el.className = good ? 'saved' : '';
+  }
+
+  function escapeAttr(s) {
+    return String(s)
+      .replace(/&/g,'&amp;')
+      .replace(/"/g,'&quot;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;');
+  }
+
+  function inputHtml(day, field, value) {
+    const numeric = field.endsWith('Num');
+
+    const cls = numeric ? 'num' :
+      (field === 'memo' ? 'memo' : 'free');
+
+    const isRight = [
+      'morningFree',
+      'noonFree',
+      'nightFree'
+    ].includes(field);
+
+    const mode = numeric ? 'decimal' : 'text';
+    const max = field === 'memo' ? 200 : 30;
+
+    return `<input
+      class="${cls}"
+      data-day="${day}"
+      data-field="${field}"
+      aria-label="${day}日 ${labels[field]}"
+      inputmode="${mode}"
+      ${isRight ? 'readonly data-right="1"' : ''}
+      maxlength="${max}"
+      value="${escapeAttr(value || '')}"
+    >`;
+  }
+
+  function rowHtml(day, weekday, item={}) {
+    const marked = markedDays.has(day);
+
+    return `<tr>
+      <td
+        class="day date-cell ${marked ? 'marked' : ''}"
+        data-day="${day}"
+      >${day}</td>
+
+      <td class="day ${
+        weekday === '日' ? 'sun' :
+        weekday === '土' ? 'sat' : ''
+      }">${weekday}</td>
+
+      <td>${inputHtml(day,'free',item.free)}</td>
+
+      <td>
+        <div class="pair">
+          ${inputHtml(day,'morningNum',item.morningNum)}
+          ${inputHtml(day,'morningFree',item.morningFree)}
+        </div>
+      </td>
+
+      <td>
+        <div class="pair">
+          ${inputHtml(day,'noonNum',item.noonNum)}
+          ${inputHtml(day,'noonFree',item.noonFree)}
+        </div>
+      </td>
+
+      <td>
+        <div class="pair">
+          ${inputHtml(day,'nightNum',item.nightNum)}
+          ${inputHtml(day,'nightFree',item.nightFree)}
+        </div>
+      </td>
+
+      <td>${inputHtml(day,'memo',item.memo)}</td>
+    </tr>`;
+  }
+
+  function render(data) {
+    const n = daysInMonth(shown);
+    const body = document.getElementById('rows');
+
+    let html = '';
+    markedDays = new Set();
+
+    for (const [day,item] of Object.entries(data)) {
+      if (item.marked === true || item.marked === '1') {
+        markedDays.add(Number(day));
+      }
+    }
+
+    for (let day=1; day<=n; day++) {
+      const date = new Date(
+        shown.getFullYear(),
+        shown.getMonth(),
+        day
+      );
+
+      const wd = ['日','月','火','水','木','金','土']
+        [date.getDay()];
+
+      html += rowHtml(day,wd,data[day] || {});
+    }
+
+    body.innerHTML = html;
+  }
+
+  // ----------------------------------
+  // 月の読み込み
+  // ----------------------------------
+
+  function loadMonth() {
+    currentMonth = ym(shown);
+    const loadingMonth = currentMonth;
+
+    document.getElementById('month').textContent =
+      (shown.getMonth()+1) + '月';
+
+    document.getElementById('year').textContent =
+      shown.getFullYear() + '年';
+
+    setStatus('読み込み中…');
+
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+
+    callServer('getMonthData',[loadingMonth],data => {
+      if (loadingMonth !== currentMonth) return;
+      render(data || {});
+      loadMonthlyNotes(loadingMonth);
+      setStatus('共有中・自動保存',true);
+      startPolling();
+    },err => {
+      if (loadingMonth === currentMonth) setStatus('読み込みエラー：' + err.message);
+    });
+  }
+
+  // ----------------------------------
+  // カレンダーの保存
+  // ----------------------------------
+
+  function saveKey(month, day, field) {
+    return month + ':' + day + ':' + field;
+  }
+
+  function save(el, monthOverride, valueOverride) {
+    const day = el.dataset.day;
+    const field = el.dataset.field;
+    const value = valueOverride !== undefined
+      ? valueOverride
+      : el.value;
+
+    const month = monthOverride || currentMonth;
+    const key = saveKey(month, day, field);
+
+    saving.add(key);
+    setStatus('保存中…');
+
+    callServer('saveCell',[month, Number(day), field, value],() => {
+      saving.delete(key);
+      if (month === currentMonth) setStatus('共有中・保存済み',true);
+    },err => {
+      saving.delete(key);
+      if (month === currentMonth) setStatus('保存エラー：' + err.message);
+    });
+  }
+
+  function flushPendingSaves() {
+    for (const key of Object.keys(pendingSaves)) {
+      const pending = pendingSaves[key];
+
+      clearTimeout(debounce[key]);
+
+      save(
+        pending.el,
+        pending.month,
+        pending.value
+      );
+
+      delete pendingSaves[key];
+      delete debounce[key];
+    }
+  }
+
+  // 入力保存
+  document.getElementById('rows')
+    .addEventListener('input',e => {
+      const el = e.target;
+      if (!el.matches('input[data-field]')) return;
+
+      const day = el.dataset.day;
+      const field = el.dataset.field;
+      const month = currentMonth;
+      const key = saveKey(month, day, field);
+
+      clearTimeout(debounce[key]);
+
+      pendingSaves[key] = {
+        el: el,
+        month: month,
+        value: el.value
+      };
+
+      debounce[key] = setTimeout(() => {
+        const pending = pendingSaves[key];
+        if (!pending) return;
+
+        save(
+          pending.el,
+          pending.month,
+          pending.value
+        );
+
+        delete pendingSaves[key];
+        delete debounce[key];
+      },350);
+    });
+
+  document.getElementById('rows')
+    .addEventListener('change',e => {
+      const el = e.target;
+
+      if (el.matches('input[data-field]')) {
+        const day = el.dataset.day;
+        const field = el.dataset.field;
+        const month = currentMonth;
+        const key = saveKey(month, day, field);
+
+        clearTimeout(debounce[key]);
+
+        delete pendingSaves[key];
+        delete debounce[key];
+
+        save(el, month, el.value);
+      }
+    });
+
+  // ----------------------------------
+  // 右側入力選択
+  // ----------------------------------
+
+  function openChoice(el) {
+    activeRightCell = el;
+
+    document.getElementById('shade')
+      .classList.add('show');
+
+    document.getElementById('choiceMenu')
+      .classList.add('show');
+  }
+
+  function closeChoice() {
+    document.getElementById('shade')
+      .classList.remove('show');
+
+    document.getElementById('choiceMenu')
+      .classList.remove('show');
+
+    activeRightCell = null;
+  }
+
+  document.getElementById('rows')
+    .addEventListener('click',e => {
+      const el = e.target;
+
+      if (
+        el.matches('input[data-right="1"]') &&
+        el.dataset.entryMode !== 'number'
+      ) {
+        openChoice(el);
+      }
+    });
+
+  document.getElementById('chooseCircle')
+    .addEventListener('click',() => {
+      if (!activeRightCell) return;
+
+      const el = activeRightCell;
+
+      el.value = '○';
+      el.dataset.entryMode = 'choice';
+      el.readOnly = true;
+      el.setAttribute('inputmode','none');
+
+      save(el);
+      closeChoice();
+    });
+
+  document.getElementById('chooseNumber')
+    .addEventListener('click',() => {
+      if (!activeRightCell) return;
+
+      const el = activeRightCell;
+
+      closeChoice();
+
+      if (el.value === '○') el.value = '';
+
+      el.dataset.entryMode = 'number';
+      el.readOnly = false;
+      el.setAttribute('inputmode','decimal');
+    });
+
+  document.getElementById('cancelChoice')
+    .addEventListener('click',closeChoice);
+
+  document.getElementById('shade')
+    .addEventListener('click',closeChoice);
+
+  // ----------------------------------
+  // 日付の長押し・連続マーキング
+  // ----------------------------------
+
+  function updateMark(day) {
+    const cell = document.querySelector(
+      `.date-cell[data-day="${day}"]`
+    );
+
+    if (!cell) return;
+
+    const key = Number(day);
+
+    if (markTarget) {
+      markedDays.add(key);
+    } else {
+      markedDays.delete(key);
+    }
+
+    cell.classList.toggle('marked',markTarget);
+
+    const month = currentMonth;
+
+    callServer('saveCell',[month,key,'marked',markTarget ? '1' : '0'],() => {
+      if (month === currentMonth) setStatus('共有中・保存済み',true);
+    },err => {
+      if (month === currentMonth) setStatus('色の保存エラー：' + err.message);
+    });
+  }
+
+  function getDateCell(x,y) {
+    const el = document.elementFromPoint(x,y);
+    return el ? el.closest('.date-cell') : null;
+  }
+
+  function startMarking(cell) {
+    if (marking) return;
+
+    marking = true;
+    suppressClick = true;
+
+    const day = Number(cell.dataset.day);
+
+    markTarget = !markedDays.has(day);
+
+    updateMark(day);
+  }
+
+  document.getElementById('rows')
+    .addEventListener('pointerdown',e => {
+
+      const cell = e.target.closest('.date-cell');
+
+      if (!cell) return;
+      if (e.button !== undefined && e.button !== 0) return;
+
+      markStart = {
+        x: e.clientX,
+        y: e.clientY,
+        cell: cell
+      };
+
+      clearTimeout(markTimer);
+
+      markTimer = setTimeout(() => {
+        if (markStart) {
+          startMarking(markStart.cell);
+        }
+      },450);
+    });
+
+  document.addEventListener('pointermove',e => {
+
+    if (!markStart) return;
+
+    if (!marking) {
+      const dx = Math.abs(e.clientX - markStart.x);
+      const dy = Math.abs(e.clientY - markStart.y);
+
+      if (dx > 12 || dy > 12) {
+        clearTimeout(markTimer);
+        markStart = null;
+        return;
+      }
+    }
+
+    if (marking) {
+      const cell = getDateCell(e.clientX,e.clientY);
+
+      if (cell) {
+        const day = Number(cell.dataset.day);
+
+        if (markedDays.has(day) !== markTarget) {
+          updateMark(day);
+        }
+      }
+
+      e.preventDefault();
+    }
+
+  },{passive:false});
+
+  function finishMarking() {
+    clearTimeout(markTimer);
+    markStart = null;
+
+    if (marking) {
+      marking = false;
+
+      setTimeout(() => {
+        suppressClick = false;
+      },350);
+    }
+  }
+
+  document.addEventListener('pointerup',finishMarking);
+  document.addEventListener('pointercancel',finishMarking);
+
+  document.getElementById('rows')
+    .addEventListener('click',e => {
+      if (suppressClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressClick = false;
+      }
+    },true);
+
+  // ----------------------------------
+  // 月別備考の読み込み
+  // ----------------------------------
+
+  function loadMonthlyNotes(month) {
+    const requestId = ++noteRequestId;
+
+    callServer('getMonthNotes',[month],result => {
+      if (month !== currentMonth || requestId !== noteRequestId) return;
+      if (notePending || noteSaving) return;
+      const notes = result.notes || ['', '', ''];
+      document.querySelectorAll('.note-line').forEach((el, i) => {
+        if (document.activeElement !== el) el.value = notes[i] || '';
+      });
+    },err => {
+      if (month === currentMonth) setStatus('備考読み込みエラー：' + err.message);
+    });
+  }
+
+  // ----------------------------------
+  // 月別備考の保存
+  // ----------------------------------
+
+  function getNoteValues() {
+    return Array.from(
+      document.querySelectorAll('.note-line')
+    ).map(el => el.value);
+  }
+
+  function saveMonthlyNotes(month, notes) {
+    noteSaving = true;
+    setStatus('備考保存中…');
+
+    callServer('saveMonthNotes',[month, notes],() => {
+      noteSaving = false;
+      if (month === currentMonth && !notePending) setStatus('共有中・保存済み',true);
+    },err => {
+      noteSaving = false;
+      if (month === currentMonth) setStatus('備考保存エラー：' + err.message);
+    });
+  }
+
+  function flushMonthlyNotes() {
+    clearTimeout(noteDebounce);
+
+    if (!notePending) return;
+
+    const month = currentMonth;
+    const notes = getNoteValues();
+
+    notePending = false;
+
+    saveMonthlyNotes(month, notes);
+  }
+
+  document.getElementById('monthlyNotes')
+    .addEventListener('input', () => {
+      notePending = true;
+
+      clearTimeout(noteDebounce);
+
+      const month = currentMonth;
+
+      noteDebounce = setTimeout(() => {
+        if (month !== currentMonth) return;
+
+        const notes = getNoteValues();
+        notePending = false;
+
+        saveMonthlyNotes(month, notes);
+      },500);
+    });
+
+  document.getElementById('monthlyNotes')
+    .addEventListener('change', () => {
+      flushMonthlyNotes();
+    });
+
+  // ----------------------------------
+  // 前月・翌月
+  // ----------------------------------
+
+  document.getElementById('prev')
+    .addEventListener('click',() => {
+      flushPendingSaves();
+      flushMonthlyNotes();
+
+      shown = new Date(
+        shown.getFullYear(),
+        shown.getMonth()-1,
+        1
+      );
+
+      loadMonth();
+    });
+
+  document.getElementById('next')
+    .addEventListener('click',() => {
+      flushPendingSaves();
+      flushMonthlyNotes();
+
+      shown = new Date(
+        shown.getFullYear(),
+        shown.getMonth()+1,
+        1
+      );
+
+      loadMonth();
+    });
+
+  // ----------------------------------
+  // 5秒ごとの自動更新
+  // ----------------------------------
+
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+
+    pollTimer = setInterval(() => {
+      const month = currentMonth;
+
+      // カレンダーのデータを更新
+      callServer('getMonthData',[month],data => {
+        if (month !== currentMonth || !data) return;
+        for (const [day,item] of Object.entries(data)) {
+          for (const field of fields) {
+            const key = saveKey(month, day, field);
+            if (saving.has(key) || pendingSaves[key]) continue;
+            const el = document.querySelector(`input[data-day="${day}"][data-field="${field}"]`);
+            if (el && document.activeElement !== el) {
+              const v = item[field] || '';
+              if (el.value !== v) el.value = v;
+            }
+          }
+          const dateCell = document.querySelector(`.date-cell[data-day="${day}"]`);
+          if (dateCell && !marking) {
+            const isMarked = item.marked === true || item.marked === '1';
+            dateCell.classList.toggle('marked',isMarked);
+            if (isMarked) markedDays.add(Number(day)); else markedDays.delete(Number(day));
+          }
+        }
+      },err => {
+        if (month === currentMonth) setStatus('更新エラー：' + err.message);
+      });
+
+      // 月別備考も更新
+      callServer('getMonthNotes',[month],result => {
+        if (month !== currentMonth || !result) return;
+        if (notePending || noteSaving) return;
+        const notes = result.notes || ['', '', ''];
+        document.querySelectorAll('.note-line').forEach((el, i) => {
+          if (document.activeElement !== el) {
+            const value = notes[i] || '';
+            if (el.value !== value) el.value = value;
+          }
+        });
+      });
+
+    },5000);
+  }
+
+  // 初回表示は認証成功後に showCalendar() から実行
+
+</script>
+</body>
+</html>
